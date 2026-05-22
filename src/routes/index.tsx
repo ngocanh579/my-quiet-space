@@ -6,6 +6,7 @@ import { AppShell } from "@/components/AppShell";
 import { SignedImage } from "@/components/SignedImage";
 import { moodEmoji } from "@/lib/moods";
 import { useAuth } from "@/hooks/use-auth";
+import { useEffect, useState } from "react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -34,6 +35,33 @@ function Feed() {
     enabled: !!user,
   });
 
+  const [displayPosts, setDisplayPosts] = useState<any[]>([]);
+
+  // Load from cache initially
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const cached = localStorage.getItem("cached_posts");
+      if (cached) {
+        try {
+          const parsed = JSON.parse(cached);
+          if (parsed && parsed.length > 0) {
+            setDisplayPosts(parsed);
+          }
+        } catch (e) {
+          console.error("Error loading posts cache", e);
+        }
+      }
+    }
+  }, []);
+
+  // Update cache when new posts load
+  useEffect(() => {
+    if (posts && posts.length > 0) {
+      localStorage.setItem("cached_posts", JSON.stringify(posts));
+      setDisplayPosts(posts);
+    }
+  }, [posts]);
+
   return (
     <div className="px-5 pt-12">
       <header className="mb-8 slide-up">
@@ -43,17 +71,17 @@ function Feed() {
         <h1 className="mt-2 text-4xl font-serif italic text-foreground">Nhật ký</h1>
       </header>
 
-      {isLoading ? (
+      {isLoading && displayPosts.length === 0 ? (
         <div className="space-y-6">
           {[0, 1].map((i) => (
             <div key={i} className="aspect-[4/5] w-full animate-pulse rounded-3xl bg-card" />
           ))}
         </div>
-      ) : !posts || posts.length === 0 ? (
+      ) : displayPosts.length === 0 ? (
         <EmptyState />
       ) : (
         <div className="space-y-7 pb-8">
-          {posts.map((p, i) => (
+          {displayPosts.map((p, i) => (
             <article
               key={p.id}
               onClick={() => navigate({ to: "/post/$id", params: { id: p.id } })}
